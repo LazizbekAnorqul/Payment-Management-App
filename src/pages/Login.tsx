@@ -17,20 +17,17 @@ export function Login() {
   const [error, setError] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(false);
 
-    setTimeout(() => {
-      const success = login(username, password);
-      if (success) {
-        navigate('/');
-      } else {
-        setError(true);
-        setIsLoading(false);
-      }
-    }, 500);
+    if (await login(username, password)) {
+      navigate('/');
+    } else {
+      setError(true);
+      setIsLoading(false);
+    }
   };
 
   return (

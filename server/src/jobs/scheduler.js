@@ -4,8 +4,14 @@ const { sendReminder } = require('../bot');
 const { toDateStr } = require('../api/routes/clients');
 const { refreshAllStatuses } = require('../api/routes/payments');
 
-// Runs every day at 9:00 AM
+// Runs every day at 9:00 AM Tashkent time.
+// Keep the timezone here: setting TZ=Asia/Tashkent on the server shifts stored dates by a day.
 function startScheduler() {
+  if (process.env.REMINDERS_ENABLED !== 'true') {
+    console.log('Scheduler OFF: automatic reminders need REMINDERS_ENABLED=true');
+    return;
+  }
+
   cron.schedule('0 9 * * *', async () => {
     console.log('[Scheduler] Running daily reminder check...');
     try {
@@ -48,9 +54,9 @@ function startScheduler() {
     } catch (err) {
       console.error('[Scheduler] Error:', err);
     }
-  });
+  }, { timezone: 'Asia/Tashkent' });
 
-  console.log('Scheduler started (daily reminders at 9:00 AM)');
+  console.log('Scheduler started (daily reminders at 9:00 AM Tashkent)');
 }
 
 module.exports = { startScheduler };
