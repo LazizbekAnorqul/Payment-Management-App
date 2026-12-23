@@ -382,9 +382,21 @@ async function sendAddedToSystem(telegramId, lang) {
   await bot.telegram.sendMessage(telegramId, getMsg(lang).addedToSystem, getMenuKeyboard(lang));
 }
 
+const RETRY_MS = 30 * 1000;
+
+// Without this catch, a bad token or a Telegram outage crashes the whole server,
+// dashboard included.
+function launchBot() {
+  bot
+    .launch(() => console.log(`Bot started as @${bot.botInfo?.username}`))
+    .catch((err) => {
+      console.error(`Bot is NOT running: ${err.message}. Retrying in ${RETRY_MS / 1000}s`);
+      setTimeout(launchBot, RETRY_MS);
+    });
+}
+
 function startBot() {
-  bot.launch();
-  console.log('Bot started');
+  launchBot();
   process.once('SIGINT', () => bot.stop('SIGINT'));
   process.once('SIGTERM', () => bot.stop('SIGTERM'));
 }

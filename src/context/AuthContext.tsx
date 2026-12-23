@@ -1,45 +1,49 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useState, useEffect, type ReactNode } from 'react';
 import type { User } from '@/types';
+import { api, session, SESSION_EXPIRED_EVENT } from '@/lib/api';
 
 interface AuthContextType {
   user: User | null;
-  login: (username: string, password: string) => boolean;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
   isLoading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-// Default admin credentials (in production, this should be handled securely)
-const ADMIN_USERNAME = '757723';
-const ADMIN_PASSWORD = '040700parol';
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const logout = useCallback(() => {
+    setUser(null);
+    session.clear();
+    localStorage.removeItem('coursepay_user');
+  }, []);
+
   useEffect(() => {
     // Check for saved session
     const savedUser = localStorage.getItem('coursepay_user');
-    if (savedUser) {
+    if (savedUser && session.get()) {
       setUser(JSON.parse(savedUser));
     }
     setIsLoading(false);
-  }, []);
 
-  const login = (username: string, password: string): boolean => {
-    if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-      const newUser = { username, isAuthenticated: true };
-      setUser(newUser);
-      localStorage.setItem('coursepay_user', JSON.stringify(newUser));
-      return true;
+    window.addEventListener(SESSION_EXPIRED_EVENT, logout);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, logout);
+  }, [logout]);
+
+  const login = async (username: string, password: string): Promise<boolean> => {
+    try {
+      const { token } = await api.login(username, password);
+      session.set(token);
+    } catch {
+      return false;
     }
-    return false;
-  };
-
-  const logout = () => {
-    setUser(null);
-    localStorage.removeItem('coursepay_user');
+    const newUser = { username, isAuthenticated: true };
+    setUser(newUser);
+    localStorage.setItem('coursepay_user', JSON.stringify(newUser));
+    return true;
   };
 
   return (

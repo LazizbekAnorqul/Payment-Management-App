@@ -1,10 +1,14 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const { checkConfig } = require('./config');
+checkConfig();
+
 const { initDb } = require('./db');
 const { startBot } = require('./bot');
 const { startScheduler } = require('./jobs/scheduler');
 const authMiddleware = require('./api/middleware/auth');
+const loginRouter = require('./api/routes/login');
 const usersRouter = require('./api/routes/users');
 const { router: clientsRouter } = require('./api/routes/clients');
 const paymentsRouter = require('./api/routes/payments');
@@ -20,6 +24,11 @@ app.use(cors({
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 app.use(express.json());
+
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api/login', loginRouter);
+
+// Everything below needs a signed-in session
 app.use(authMiddleware);
 
 app.use('/api/users', usersRouter);
@@ -27,8 +36,6 @@ app.use('/api/clients', clientsRouter);
 app.use('/api/payments', paymentsRouter);
 app.use('/api/stats', statsRouter);
 app.use('/api/remind', remindRouter);
-
-app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
 async function main() {
   await initDb();
