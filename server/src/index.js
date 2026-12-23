@@ -1,7 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const { checkConfig } = require('./config');
+const { checkConfig, dashboardEnabled } = require('./config');
 checkConfig();
 
 const { initDb } = require('./db');
@@ -26,6 +26,10 @@ app.use(cors({
 app.use(express.json());
 
 app.get('/health', (req, res) => res.json({ status: 'ok' }));
+app.use('/api', (req, res, next) => {
+  if (!dashboardEnabled()) return res.status(503).json({ error: 'Dashboard is not configured' });
+  next();
+});
 app.use('/api/login', loginRouter);
 
 // Everything below needs a signed-in session
