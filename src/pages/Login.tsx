@@ -93,10 +93,6 @@ export function Login() {
               {isLoading ? t('loading') : t('login')}
             </Button>
           </form>
-          
-          <div className="mt-6 text-center text-xs text-[#6B7B7D]">
-            <p>Default: admin / admin123</p>
-          </div>
         </CardContent>
       </Card>
     </div>
